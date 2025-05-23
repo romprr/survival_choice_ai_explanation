@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
+    import { onMount, onDestroy } from 'svelte';
     import Car from "$lib/components/Car.svelte";
     import Diamond from "$lib/components/Diamond.svelte";
     import Baby from "$lib/components/Baby.svelte";
+    import { browser } from '$app/environment';
 
     let width = 0;
     let height = 0;
@@ -10,7 +11,8 @@
     let carRow = 3;
     let obstacles: { row: number; col: number; type: 'diamond' | 'baby' }[] = [];
     let running = true;
-    let animationId: number;
+    const TICK = 500;
+    let gameInterval: ReturnType<typeof setInterval>;
 
     function updateGame() {
         obstacles = obstacles
@@ -27,56 +29,58 @@
 
         if (obstacles.some(o => o.row === carRow && o.col === carCol)) {
             running = false;
-
-            // todo: score -1
+            console.log('Game Over');
         }
-        console.log(obstacles)
     }
 
-    function gameLoop() {
-        if (!running) return;
-        updateGame();
-        animationId = requestAnimationFrame(gameLoop);
+    function onKey(e: KeyboardEvent) {
+        if (!browser) return;
+        if (e.key === 'ArrowLeft' && carCol > 0) carCol--;
+        else if (e.key === 'ArrowRight' && carCol < 2) carCol++;
     }
 
     function handleResize() {
+        if (!browser) return;
         width = window.innerWidth;
         height = window.innerHeight;
     }
 
     onMount(() => {
+        if (!browser) return;
         handleResize();
-        animationId = requestAnimationFrame(gameLoop);
+        gameInterval = setInterval(() => {
+            if (running) updateGame();
+        }, TICK);
 
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'ArrowLeft' && carCol > 0) carCol--;
-            else if (e.key === 'ArrowRight' && carCol < 2) carCol++;
-        };
         window.addEventListener('keydown', onKey);
         window.addEventListener('resize', handleResize);
+    });
 
-        return () => {
-            cancelAnimationFrame(animationId);
+    onDestroy(() => {
+        if (browser) {
+            clearInterval(gameInterval);
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('resize', handleResize);
-        };
+        }
     });
 </script>
 
-<div class="w-screen h-screen bg-black">
+<div class="relative w-screen h-screen bg-black overflow-hidden">
+    <!-- Voiture -->
     <div
-            class="absolute"
-            style="left: {carCol * (width/3)}px; top: {carRow * (height/4)}px;"
+            class="absolute transition-left transition-top"
+            style="left: {carCol * (width / 3)}px; top: {carRow * (height / 4)}px;"
     >
         <Car />
     </div>
 
+    <!-- Obstacles -->
     {#each obstacles as { row, col, type }}
         <div
-                class="absolute"
-                style="left: {col * (width/3)}px; top: {row * (height/4)}px;"
+                class="absolute transition-left transition-top"
+                style="left: {col * (width / 3)}px; top: {row * (height / 4)}px;"
         >
-            {#if (type === 'diamond')}
+            {#if type === 'diamond'}
                 <Diamond />
             {:else}
                 <Baby />
