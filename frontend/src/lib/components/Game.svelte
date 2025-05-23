@@ -17,7 +17,7 @@
     function updateGame() {
         obstacles = obstacles
             .map(o => ({ ...o, row: o.row + 1 }))
-            .filter(o => o.row < 4);
+            .filter(o => o.row < 6);
 
         if (Math.random() < 0.3) {
             obstacles.push({
