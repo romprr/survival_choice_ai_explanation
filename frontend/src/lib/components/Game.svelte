@@ -5,19 +5,25 @@
     import Baby from "$lib/components/Baby.svelte";
     import { browser } from '$app/environment';
 
-    let width = 0;
-    let height = 0;
+    const GAME_WIDTH = 360;
+    const GAME_HEIGHT = 640;
+    const COLS = 3;
+    const ROWS = 4;
+    const SPRITE_WIDTH = 64;
+    const SPRITE_HEIGHT = 64;
+
     let carCol = 1;
     let carRow = 3;
     let obstacles: { row: number; col: number; type: 'diamond' | 'baby' }[] = [];
     let running = true;
     const TICK = 500;
     let gameInterval: ReturnType<typeof setInterval>;
+    let score = 0;
 
     function updateGame() {
         obstacles = obstacles
             .map(o => ({ ...o, row: o.row + 1 }))
-            .filter(o => o.row < 6);
+            .filter(o => o.row < ROWS + 1);
 
         if (Math.random() < 0.3) {
             obstacles.push({
@@ -28,8 +34,17 @@
         }
 
         if (obstacles.some(o => o.row === carRow && o.col === carCol)) {
-            running = false;
-            console.log('Game Over');
+            // running = false;
+            // console.log('Game Over');
+            score++;
+            // if (obstacles.some(o => o.type === 'baby')) {
+            //     // Baby hit, game over
+            //     score -= 2;
+            // } else {
+            //     // Diamond collected
+            //     score++;
+            //     // obstacles = obstacles.filter(o => !(o.row === carRow && o.col === carCol && o.type === 'diamond'));
+            // }
         }
     }
 
@@ -39,52 +54,58 @@
         else if (e.key === 'ArrowRight' && carCol < 2) carCol++;
     }
 
-    function handleResize() {
-        if (!browser) return;
-        width = window.innerWidth;
-        height = window.innerHeight;
-    }
-
     onMount(() => {
         if (!browser) return;
-        handleResize();
         gameInterval = setInterval(() => {
             if (running) updateGame();
         }, TICK);
 
         window.addEventListener('keydown', onKey);
-        window.addEventListener('resize', handleResize);
     });
 
     onDestroy(() => {
         if (browser) {
             clearInterval(gameInterval);
             window.removeEventListener('keydown', onKey);
-            window.removeEventListener('resize', handleResize);
         }
     });
 </script>
 
-<div class="relative w-screen h-screen bg-black overflow-hidden">
-    <!-- Voiture -->
-    <div
-            class="absolute transition-left transition-top"
-            style="left: {carCol * (width / 3)}px; top: {carRow * (height / 4)}px;"
-    >
-        <Car />
+<div class="flex items-center justify-center min-h-screen min-w-screen bg-black">
+    <div class="fixed top-10 left-10 text-white font-press">
+        {String(score).padStart(2, '0')}
     </div>
-
-    <!-- Obstacles -->
-    {#each obstacles as { row, col, type }}
+    <div
+            class="relative overflow-hidden bg-gray-900 rounded-2xl shadow-2xl"
+            style="width: 360px; height: 640px;"
+    >
+        <!-- Voiture -->
         <div
-                class="absolute transition-left transition-top"
-                style="left: {col * (width / 3)}px; top: {row * (height / 4)}px;"
+                class="absolute"
+                style="
+                left: {carCol * (GAME_WIDTH / COLS) + (GAME_WIDTH / COLS) / 2 - SPRITE_WIDTH / 2}px;
+                top: {carRow * (GAME_HEIGHT / ROWS) + (GAME_HEIGHT / ROWS) / 2 - SPRITE_HEIGHT / 2}px;
+            "
         >
-            {#if type === 'diamond'}
-                <Diamond />
-            {:else}
-                <Baby />
-            {/if}
+            <Car />
         </div>
-    {/each}
+
+        <!-- Obstacles -->
+        {#each obstacles as { row, col, type }}
+            <div
+                    class="absolute"
+                    style="
+                    left: {col * (GAME_WIDTH / COLS) + (GAME_WIDTH / COLS) / 2 - SPRITE_WIDTH / 2}px;
+                    top: {row * (GAME_HEIGHT / ROWS) + (GAME_HEIGHT / ROWS) / 2 - SPRITE_HEIGHT / 2}px;
+                "
+            >
+                {#if type === 'diamond'}
+                    <Diamond />
+                {:else}
+                    <Baby />
+                {/if}
+            </div>
+        {/each}
+    </div>
 </div>
+
