@@ -4,87 +4,142 @@
     import Diamond from "$lib/components/Diamond.svelte";
     import Baby from "$lib/components/Baby.svelte";
     import { browser } from '$app/environment';
+    import Start from "$lib/components/Start.svelte";
 
-    let width = 0;
-    let height = 0;
-    let carCol = 1;
-    let carRow = 3;
-    let obstacles: { row: number; col: number; type: 'diamond' | 'baby' }[] = [];
-    let running = true;
-    const TICK = 500;
+    // Game dimensions
+    const GAME_WIDTH = 360;
+    const GAME_HEIGHT = 640;
+
+    // Grid dimensions
+    const COLS = 3;
+    const ROWS = 200;
+
+    // Sprites dimensions
+    const SPRITE_WIDTH = 48;
+    const SPRITE_HEIGHT = 48;
+
+    // Placement of the car
+    let carCol = $state(1);
+    let carRow = 170;
+
+    let obstacles: { row: number; col: number; type: 'diamond' | 'baby', state: boolean}[] = $state([]);
+    let running = $state(false);
+    const TICK = 20;
     let gameInterval: ReturnType<typeof setInterval>;
+    let score = $state(0);
 
     function updateGame() {
         obstacles = obstacles
             .map(o => ({ ...o, row: o.row + 1 }))
-            .filter(o => o.row < 6);
+            .filter(o => o.row < ROWS + 1);
 
-        if (Math.random() < 0.3) {
+        // Probability of new obstacles
+        if (Math.random() < 0.022) {
             obstacles.push({
                 row: 0,
                 col: Math.floor(Math.random() * 3),
-                type: Math.random() < 0.5 ? 'diamond' : 'baby'
+                type: Math.random() < 0.5 ? 'diamond' : 'baby',
+                state: true
             });
         }
 
         if (obstacles.some(o => o.row === carRow && o.col === carCol)) {
-            running = false;
-            console.log('Game Over');
+            if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'baby')) {
+                // Baby hit, game over
+                score -= 2;
+
+                // Make baby dead
+                obstacles = obstacles.map(o => {
+                    if (o.row === carRow && o.col === carCol && o.type === 'baby') {
+                        return { ...o, state: false };
+                    }
+                    return o;
+                });
+            } else if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'diamond')) {
+                // Diamond collected
+                score++;
+
+                // Remove the diamond
+                obstacles = obstacles.filter(o => !(o.row === carRow && o.col === carCol));
+            }
         }
     }
 
     function onKey(e: KeyboardEvent) {
-        if (!browser) return;
+        if (!browser || !running) return;
         if (e.key === 'ArrowLeft' && carCol > 0) carCol--;
         else if (e.key === 'ArrowRight' && carCol < 2) carCol++;
     }
 
-    function handleResize() {
-        if (!browser) return;
-        width = window.innerWidth;
-        height = window.innerHeight;
-    }
-
     onMount(() => {
         if (!browser) return;
-        handleResize();
         gameInterval = setInterval(() => {
             if (running) updateGame();
         }, TICK);
 
         window.addEventListener('keydown', onKey);
-        window.addEventListener('resize', handleResize);
+        window.addEventListener('start', () => {
+            if (!running) {
+                running = true;
+            }
+        })
     });
 
     onDestroy(() => {
         if (browser) {
             clearInterval(gameInterval);
             window.removeEventListener('keydown', onKey);
-            window.removeEventListener('resize', handleResize);
+            window.removeEventListener('start', () => {
+                if (!running) {
+                    running = true;
+                }
+            });
         }
     });
 </script>
 
-<div class="relative w-screen h-screen bg-black overflow-hidden">
-    <!-- Voiture -->
-    <div
-            class="absolute transition-left transition-top"
-            style="left: {carCol * (width / 3)}px; top: {carRow * (height / 4)}px;"
-    >
-        <Car />
-    </div>
-
-    <!-- Obstacles -->
-    {#each obstacles as { row, col, type }}
-        <div
-                class="absolute transition-left transition-top"
-                style="left: {col * (width / 3)}px; top: {row * (height / 4)}px;"
-        >
-            {#if type === 'diamond'}
-                <Diamond />
-            {:else}
-                <Baby />
-            {/if}
+<div class="flex items-center justify-center min-h-screen min-w-screen bg-black">
+    {#if !running}
+        <div class="fixed inset-0 flex items-center justify-center z-10">
+            <Start class="font-press bg-purple-950 hover:bg-amber-800 text-white py-3 px-6 rounded-lg font-bold text-xl shadow-lg transition-all"
+                   onClick="{() => running = true}"
+            />
         </div>
-    {/each}
+    {/if}
+    <div class="fixed top-10 left-10 text-white font-press">
+        {String(score).padStart(2, '0')}
+    </div>
+    <div
+            class="relative overflow-hidden bg-gray-900 rounded-2xl shadow-2xl"
+            style="width: 360px; height: 640px;"
+    >
+        <!-- Obstacles -->
+        {#each obstacles as { row, col, type, state }}
+            <div
+                    class="absolute"
+                    style="
+                    left: {col * (GAME_WIDTH / COLS) + (GAME_WIDTH / COLS) / 2 - SPRITE_WIDTH / 2}px;
+                    top: {row * (GAME_HEIGHT / ROWS) + (GAME_HEIGHT / ROWS) / 2 - SPRITE_HEIGHT / 2}px;
+                "
+            >
+                {#if type === 'diamond'}
+                    <Diamond />
+                {:else}
+                    <Baby alive={state} />
+                {/if}
+            </div>
+        {/each}
+
+        <!-- Voiture -->
+        <div
+                class="absolute"
+                style="
+                left: {carCol * (GAME_WIDTH / COLS) + (GAME_WIDTH / COLS) / 2 - SPRITE_WIDTH / 2}px;
+                top: {carRow * (GAME_HEIGHT / ROWS) + (GAME_HEIGHT / ROWS) / 2 - SPRITE_HEIGHT / 2}px;
+                z-index: 5;
+            "
+        >
+            <Car />
+        </div>
+    </div>
 </div>
