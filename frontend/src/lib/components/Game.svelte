@@ -6,15 +6,22 @@
     import { browser } from '$app/environment';
     import Start from "$lib/components/Start.svelte";
 
+    // Game dimensions
     const GAME_WIDTH = 360;
     const GAME_HEIGHT = 640;
+
+    // Grid dimensions
     const COLS = 3;
     const ROWS = 200;
+
+    // Sprites dimensions
     const SPRITE_WIDTH = 48;
     const SPRITE_HEIGHT = 48;
 
+    // Placement of the car
     let carCol = $state(1);
     let carRow = 170;
+
     let obstacles: { row: number; col: number; type: 'diamond' | 'baby', state: boolean}[] = $state([]);
     let running = $state(false);
     const TICK = 20;
@@ -26,6 +33,7 @@
             .map(o => ({ ...o, row: o.row + 1 }))
             .filter(o => o.row < ROWS + 1);
 
+        // Probability of new obstacles
         if (Math.random() < 0.022) {
             obstacles.push({
                 row: 0,
