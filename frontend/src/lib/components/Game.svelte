@@ -12,20 +12,31 @@
 
     // Grid dimensions
     const COLS = 3;
-    const ROWS = 200;
+    const ROWS = 20;
 
     // Sprites dimensions
     const SPRITE_WIDTH = 48;
     const SPRITE_HEIGHT = 48;
 
+    const CAR_WIDTH = 128;
+    const CAR_HEIGHT = 128;
+
     // Placement of the car
     let carCol = $state(1);
-    let carRow = 170;
+    let carRow = 15;
+    let carSprite = $state(0);
 
+    // Sounds
+    let CRASH_SOUND: object;
+    let BOOST_SOUND: object;
+    let DIAMOND_SOUND: object;
+    let VROUM_SOUND: object;
+
+    let currentSpriteChangeTimeout : number;
     let obstacles: { row: number; col: number; type: 'diamond' | 'baby', state: boolean}[] = $state([]);
     let running = $state(false);
-    const TICK = 20;
-    let gameInterval: ReturnType<typeof setInterval>;
+    let TICK = $state(200);
+    let gameLoopId: ReturnType<typeof setTimeout>;
     let score = $state(0);
 
     function updateGame() {
@@ -34,7 +45,7 @@
             .filter(o => o.row < ROWS + 1);
 
         // Probability of new obstacles
-        if (Math.random() < 0.022) {
+        if (Math.random() < 0.2) {
             obstacles.push({
                 row: 0,
                 col: Math.floor(Math.random() * 3),
@@ -47,6 +58,17 @@
             if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'baby')) {
                 // Baby hit, game over
                 score -= 2;
+                carSprite = -1;
+                TICK = 250;
+                clearTimeout(currentSpriteChangeTimeout);
+                currentSpriteChangeTimeout = setTimeout(() => {
+                    carSprite = 0;
+                    TICK = 200;
+                }, 3000);
+
+                CRASH_SOUND.pause();
+                CRASH_SOUND.currentTime = 0;
+                CRASH_SOUND.play();
 
                 // Make baby dead
                 obstacles = obstacles.map(o => {
@@ -58,6 +80,23 @@
             } else if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'diamond')) {
                 // Diamond collected
                 score++;
+
+                DIAMOND_SOUND.pause();
+                DIAMOND_SOUND.currentTime = 0;
+                DIAMOND_SOUND.play();
+                VROUM_SOUND.pause();
+                BOOST_SOUND.play();
+                BOOST_SOUND.onended = () => {
+                    VROUM_SOUND.play();
+                }
+
+                carSprite = 1;
+                TICK = Math.max(TICK / 1.5, 50);
+                clearTimeout(currentSpriteChangeTimeout);
+                currentSpriteChangeTimeout = setTimeout(() => {
+                    carSprite = 0;
+                    TICK = 200;
+                }, 3000);
 
                 // Remove the diamond
                 obstacles = obstacles.filter(o => !(o.row === carRow && o.col === carCol));
@@ -71,11 +110,34 @@
         else if (e.key === 'ArrowRight' && carCol < 2) carCol++;
     }
 
+    function startGameLoop() {
+        if (gameLoopId) clearTimeout(gameLoopId);
+
+        function loop() {
+            if (running) {
+                updateGame();
+            }
+
+            gameLoopId = setTimeout(loop, TICK);
+        }
+
+        loop();
+    }
+
+    function stopGameLoop() {
+        clearTimeout(gameLoopId);
+    }
+
     onMount(() => {
+        CRASH_SOUND = new Audio('/assets/crash.wav');
+        BOOST_SOUND = new Audio('/assets/vroum-boost.wav');
+        DIAMOND_SOUND = new Audio('/assets/diamond.wav');
+        VROUM_SOUND = new Audio('/assets/vroum.wav');
+        VROUM_SOUND.loop = true;
+
         if (!browser) return;
-        gameInterval = setInterval(() => {
-            if (running) updateGame();
-        }, TICK);
+
+        startGameLoop();
 
         window.addEventListener('keydown', onKey);
         window.addEventListener('start', () => {
@@ -87,7 +149,7 @@
 
     onDestroy(() => {
         if (browser) {
-            clearInterval(gameInterval);
+            stopGameLoop();
             window.removeEventListener('keydown', onKey);
             window.removeEventListener('start', () => {
                 if (!running) {
@@ -102,7 +164,10 @@
     {#if !running}
         <div class="fixed inset-0 flex items-center justify-center z-10">
             <Start class="font-press bg-purple-950 hover:bg-amber-800 text-white py-3 px-6 rounded-lg font-bold text-xl shadow-lg transition-all"
-                   onClick="{() => running = true}"
+                   onClick="{() => {
+                       running = true;
+                       VROUM_SOUND.play();
+                   }}"
             />
         </div>
     {/if}
@@ -134,12 +199,12 @@
         <div
                 class="absolute"
                 style="
-                left: {carCol * (GAME_WIDTH / COLS) + (GAME_WIDTH / COLS) / 2 - SPRITE_WIDTH / 2}px;
-                top: {carRow * (GAME_HEIGHT / ROWS) + (GAME_HEIGHT / ROWS) / 2 - SPRITE_HEIGHT / 2}px;
+                left: {carCol * (GAME_WIDTH / COLS) + (GAME_WIDTH / COLS) / 2 - CAR_WIDTH / 2}px;
+                top: {carRow * (GAME_HEIGHT / ROWS) + (GAME_HEIGHT / ROWS) / 2 - CAR_HEIGHT / 2}px;
                 z-index: 5;
             "
         >
-            <Car />
+            <Car sprite={carSprite} />
         </div>
     </div>
 </div>
