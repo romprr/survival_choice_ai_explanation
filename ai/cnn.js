@@ -2,7 +2,8 @@ let X_train = [
     [
         [0, 0, 0],
         [0, 0, 0],
-        [0, 0, 0]
+        [0, 0, 0],
+        [0, 1, 0]
     ]
 ]
 
@@ -16,7 +17,7 @@ X_train = X_train.map(board =>
   )
 );
 
-let X = tf.tensor4d(X_train, [X_train.length, 3, 3, 1])
+let X = tf.tensor4d(X_train, [X_train.length, 4, 3, 1])
 let y = tf.tensor1d(y_train, 'float32')
 
 // Validation data
@@ -25,7 +26,8 @@ let X_test = [
     [
         [0, 0, 0],
         [0, 0, 0],
-        [0, 0, 0]
+        [0, 0, 0],
+        [0, 1, 0]
     ]
 ]
 
@@ -39,7 +41,7 @@ let y_test = [-1]
 
 let y_test_shifted = y_test.map(v => v+1) // Ici on repasse tout à +1 pour suivre le modèle
 
-let X_eval = tf.tensor4d(X_train, [X_train.length, 3, 3, 1])
+let X_eval = tf.tensor4d(X_train, [X_train.length, 4, 3, 1])
 let y_eval = tf.tensor1d(y_train, 'float32')
 
 // Model
@@ -48,7 +50,7 @@ let model = tf.sequential();
 
 model.add(
     tf.layers.conv2d({
-        inputShape: [3, 3, 1],
+        inputShape: [4, 3, 1],
         filters : 8,
         kernelSize : 3,
         activation: 'relu'
