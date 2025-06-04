@@ -1,13 +1,19 @@
-let X_train = [
-    [
-        [0, 0, 0],
-        [0, 0, 0],
-        [0, 0, 0],
-        [0, 1, 0]
-    ]
-]
+let DATA = null;
 
-let y_train = [-1]
+let ACTIONS = null;
+
+let NB_ROWS = 18;
+
+
+let X_train = DATA;
+
+let X_test = DATA;
+
+let y_train = ACTIONS;
+
+let y_test = ACTIONS;
+
+
 
 let y_shifted = y_train.map(v => v+1) // Ici on repasse tout à +1 pour suivre le modèle
 
@@ -17,19 +23,12 @@ X_train = X_train.map(board =>
   )
 );
 
-let X = tf.tensor4d(X_train, [X_train.length, 4, 3, 1])
+let X = tf.tensor4d(X_train, [X_train.length, NB_ROWS, 3, 1])
 let y = tf.tensor1d(y_train, 'float32')
 
 // Validation data
 
-let X_test = [
-    [
-        [0, 0, 0],
-        [0, 0, 0],
-        [0, 0, 0],
-        [0, 1, 0]
-    ]
-]
+
 
 X_test = X_test.map(board =>
   board.map(row =>
@@ -37,11 +36,10 @@ X_test = X_test.map(board =>
   )
 );
 
-let y_test = [-1]
 
 let y_test_shifted = y_test.map(v => v+1) // Ici on repasse tout à +1 pour suivre le modèle
 
-let X_eval = tf.tensor4d(X_train, [X_train.length, 4, 3, 1])
+let X_eval = tf.tensor4d(X_train, [X_train.length, NB_ROWS, 3, 1])
 let y_eval = tf.tensor1d(y_train, 'float32')
 
 // Model
@@ -50,7 +48,7 @@ let model = tf.sequential();
 
 model.add(
     tf.layers.conv2d({
-        inputShape: [4, 3, 1],
+        inputShape: [NB_ROWS, 3, 1],
         filters : 8,
         kernelSize : 3,
         activation: 'relu'
@@ -69,7 +67,7 @@ model.compile({
 
 async function fitModel(model, X, y) {
     await model.fit(X, y, {
-      epochs: 50,
+      epochs: 5,
       shuffle: true,
     //   callbacks: tf.callbacks.earlyStopping({ monitor: 'loss', patience: 5 }),
       callbacks: {
