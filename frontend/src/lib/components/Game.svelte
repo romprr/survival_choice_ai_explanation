@@ -68,6 +68,9 @@
 
                 CRASH_SOUND.pause();
                 CRASH_SOUND.currentTime = 0;
+                BOOST_SOUND.pause();
+                BOOST_SOUND.currentTime = 0;
+                VROUM_SOUND.play();
                 CRASH_SOUND.play();
 
                 // Make baby dead
