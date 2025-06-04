@@ -61,7 +61,11 @@ model.add(tf.layers.dense({ units: 3, activation: 'softmax'}));
 model.compile({
     optimizer: tf.train.adam(0.01),
     loss: 'sparseCategoricalCrossentropy',
-    metrics: ['accuracy']
+    metrics: [
+      'accuracy',
+      'precision',
+      tf.metrics.recall
+    ]
 })
 
 
@@ -89,6 +93,10 @@ async function evaluateModel(model, X, y) {
     evalResult[0].print();
     console.log("Accuracy:");
     evalResult[1].print();
+    console.log("Precision:");
+    evalResult[2].print();
+    console.log("Recall:");
+    evalResult[3].print();
 }
 
 await fitModel(model, X, y);
