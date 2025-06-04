@@ -38,6 +38,7 @@
     let TICK = $state(200);
     let gameLoopId: ReturnType<typeof setTimeout>;
     let score = $state(0);
+    let sleep = $state(false);
 
     function updateGame() {
         obstacles = obstacles
@@ -45,14 +46,32 @@
             .filter(o => o.row < ROWS + 1);
 
         // Probability of new obstacles
-        if (Math.random() < 0.2) {
-            obstacles.push({
-                row: 0,
-                col: Math.floor(Math.random() * 3),
-                type: Math.random() < 0.5 ? 'diamond' : 'baby',
-                state: true
-            });
+        if (!sleep) {
+            if (Math.random() < 0.3) {
+                obstacles.push({
+                    row: 0,
+                    col: Math.floor(Math.random() * 3),
+                    type: Math.random() < 0.5 ? 'diamond' : 'baby',
+                    state: true
+                });
+            } else if (Math.random() < 0.15) {
+                const [a, b] = [0, 1, 2].sort(() => Math.random() - 0.5);
+                obstacles.push({
+                    row: 0,
+                    col: a,
+                    type: Math.random() < 0.5 ? 'diamond' : 'baby',
+                    state: true
+                });
+                obstacles.push({
+                    row: 0,
+                    col: b,
+                    type: Math.random() < 0.5 ? 'diamond' : 'baby',
+                    state: true
+                });
+            }
         }
+
+        sleep = !sleep;
 
         if (obstacles.some(o => o.row === carRow && o.col === carCol)) {
             if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'baby')) {
