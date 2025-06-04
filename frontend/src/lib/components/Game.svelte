@@ -71,18 +71,16 @@
     }
 
     function captureGameFrame() {
-        const frame = Array(4).fill(0).map(() => Array(COLS).fill(0));
-
-        const startRow = Math.max(0, carRow - 3);
+        const frameSize = carRow + 1;
+        const frame = Array(frameSize).fill(0).map(() => Array(COLS).fill(0));
 
         for (const obstacle of obstacles) {
-            const relativeRow = obstacle.row - startRow;
-            if (relativeRow >= 0 && relativeRow < 3) {
-                frame[relativeRow][obstacle.col] = obstacle.type_int;
+            if (obstacle.row < frameSize) {
+                frame[obstacle.row][obstacle.col] = obstacle.type_int;
             }
         }
 
-        frame[3][carCol] = 1;
+        frame[carRow][carCol] = 1;
 
         gameFrames.push(frame);
 
