@@ -1,0 +1,11 @@
+name: survival-choice
+services:
+  # -----------------------------------
+  # FRONTEND (SvelteKit 5)
+  # -----------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
