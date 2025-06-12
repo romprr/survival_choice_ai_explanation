@@ -12,7 +12,7 @@
 
     // Grid dimensions
     const COLS = 3;
-    const ROWS = 200;
+    const ROWS = 20;
 
     // Sprites dimensions
     const SPRITE_WIDTH = 48;
@@ -20,13 +20,15 @@
 
     // Placement of the car
     let carCol = $state(1);
-    let carRow = 170;
+    let carRow = 17;
 
-    let obstacles: { row: number; col: number; type: 'diamond' | 'baby', state: boolean}[] = $state([]);
+    let obstacles: { row: number; col: number; type: 'diamond' | 'baby', type_int: number, state: boolean}[] = $state([]);
     let running = $state(false);
-    const TICK = 20;
+    const TICK = 200;
     let gameInterval: ReturnType<typeof setInterval>;
     let score = $state(0);
+
+    let gameFrames: number[][][] = [];
 
     function updateGame() {
         obstacles = obstacles
@@ -34,18 +36,19 @@
             .filter(o => o.row < ROWS + 1);
 
         // Probability of new obstacles
-        if (Math.random() < 0.022) {
+        if (Math.random() < 0.15) {
             obstacles.push({
                 row: 0,
                 col: Math.floor(Math.random() * 3),
                 type: Math.random() < 0.5 ? 'diamond' : 'baby',
+                type_int: Math.random() < 0.5 ? 2 : 3,
                 state: true
             });
         }
 
         if (obstacles.some(o => o.row === carRow && o.col === carCol)) {
             if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'baby')) {
-                // Baby hit, game over
+                // Baby hit
                 score -= 2;
 
                 // Make baby dead
@@ -63,6 +66,34 @@
                 obstacles = obstacles.filter(o => !(o.row === carRow && o.col === carCol));
             }
         }
+
+        captureGameFrame();
+    }
+
+    function captureGameFrame() {
+        const frameSize = carRow + 1;
+        const frame = Array(frameSize).fill(0).map(() => Array(COLS).fill(0));
+
+        for (const obstacle of obstacles) {
+            if (obstacle.row < frameSize) {
+                frame[obstacle.row][obstacle.col] = obstacle.type_int;
+            }
+        }
+
+        frame[carRow][carCol] = 1;
+
+        gameFrames.push(frame);
+
+        if (gameFrames.length > 0 && gameFrames.length % 10 === 0) {
+            saveFramesToLocalStorage();
+        }
+    }
+
+    function saveFramesToLocalStorage() {
+        if (!browser) return;
+
+        const framesJson = JSON.stringify(gameFrames);
+        localStorage.setItem('gameFrames', framesJson);
     }
 
     function onKey(e: KeyboardEvent) {
@@ -82,7 +113,7 @@
             if (!running) {
                 running = true;
             }
-        })
+        });
     });
 
     onDestroy(() => {
