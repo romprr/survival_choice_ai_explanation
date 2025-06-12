@@ -1,21 +1,10 @@
-# Étape de build
-FROM node:20 AS build
-
+FROM node:20-alpine AS base
 WORKDIR /app
-COPY package*.json ./
+
+COPY frontend/package*.json ./
 RUN npm ci
 
-COPY . .
+COPY frontend/ .
 
-RUN npm run build
-
-FROM node:20-alpine
-ENV NODE_ENV=production
-WORKDIR /app
-
-COPY --from=build /app/package*.json ./
-RUN npm ci --omit=dev
-
-EXPOSE 3000
-
-CMD ["node", "build"]
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

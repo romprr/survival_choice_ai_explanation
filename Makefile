@@ -1,13 +1,11 @@
 init:
-	@docker compose down
-	@docker compose up -d --build
+	docker-compose up --build -d
 
 start:
-	@docker compose up -d
+	docker-compose up -d
 
-stop:
-	@docker compose down
+down:
+	docker-compose down
 
-restart:
-	@docker compose down
-	@docker compose up -d
+shell:
+	docker-compose exec frontend sh
