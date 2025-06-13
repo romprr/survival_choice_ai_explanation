@@ -66,29 +66,6 @@ async function getLastFrames(count: number): Promise<any[]> {
     });
 }
 
-async function getFrameCount(): Promise<number> {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        const req = indexedDB.open('gameFramesDB', 1)
-        req.onerror = () => reject(req.error)
-        req.onupgradeneeded = e => {
-            const d = (e.target as IDBOpenDBRequest).result
-            if (!d.objectStoreNames.contains('frames')) {
-                d.createObjectStore('frames', { keyPath: 'id' })
-            }
-        }
-        req.onsuccess = e => resolve((e.target as IDBOpenDBRequest).result)
-    })
-
-    const tx = db.transaction('frames', 'readonly')
-    const store = tx.objectStore('frames')
-
-    return new Promise<number>((resolve, reject) => {
-        const countReq = store.count()
-        countReq.onerror = () => reject(countReq.error)
-        countReq.onsuccess = () => resolve(countReq.result)
-    })
-}
-
 const api = {
     async init(params : number) {
         createModel(params)

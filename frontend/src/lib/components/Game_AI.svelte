@@ -10,11 +10,22 @@
     type ModelWorkerAPI = {
         init: (params: number) => Promise<void>;
         updateData: (newData: number[][][]) => void;
+        updateModelWeights: (newWeights : Float32Array[]) => Promise<void>;
         runLoop: (callback: Comlink.Remote<(pred: number) => void>) => Promise<void>;
     };
 
-    let worker : Worker;
+    type TrainingWorkerAPI = {
+        init : (params : number) => Promise<void>; 
+        trainModel : (data : number[][][]) => Promise<(Uint8Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Int32Array<ArrayBufferLike>)[]>;
+    }
+
+
+    let predictionWorker : Worker;
     let modelAPI : Comlink.Remote<ModelWorkerAPI>;
+
+    let trainingWorker : Worker;
+    let trainingAPI : Comlink.Remote<TrainingWorkerAPI>
+
 
 
     // Game dimensions
@@ -25,15 +36,15 @@
     const COLS = 3;
     const ROWS = 20;
 
-    const START_TRAINING_AFTER  = 200; // Après x génération (ligne) on lance le training
-
-    let LAST_IDX_TRAIN = $state(0)
+    const TRIGGER_TRAINING_ON  = 50; // Après x génération (ligne) on lance le training
 
     
 
     // Sprites dimensions
     const SPRITE_WIDTH = 48;
     const SPRITE_HEIGHT = 48;
+
+    let last_number_visited = 0;
 
     // Placement of the car
     let carCol = $state(1);
@@ -82,6 +93,62 @@
 
 
     // END AI PART
+
+    async function getLastFrames(count: number): Promise<any[]> {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const req = indexedDB.open('gameFramesDB', 1);
+            req.onerror = () => reject(req.error);
+            req.onupgradeneeded = e => {
+                const d = (e.target as IDBOpenDBRequest).result;
+                if (!d.objectStoreNames.contains('frames')) {
+                    d.createObjectStore('frames', { keyPath: 'id' });
+                }
+            };
+            req.onsuccess = e => resolve((e.target as IDBOpenDBRequest).result);
+        });
+
+        const tx = db.transaction('frames', 'readonly');
+        const store = tx.objectStore('frames');
+
+        return new Promise<any[]>((resolve, reject) => {
+            const result: any[] = [];
+            const req = store.openCursor(null, 'prev');
+            req.onerror = () => reject(req.error);
+            req.onsuccess = e => {
+                const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
+                if (cursor && result.length < count) {
+                    result.push(cursor.value.frame);
+                    cursor.continue();
+                } else {
+                    resolve(result);
+                }
+            };
+        });
+    }
+
+
+    async function getFrameCount(): Promise<number> {
+        const db = await new Promise<IDBDatabase>((resolve, reject) => {
+            const req = indexedDB.open('gameFramesDB', 1)
+            req.onerror = () => reject(req.error)
+            req.onupgradeneeded = e => {
+                const d = (e.target as IDBOpenDBRequest).result
+                if (!d.objectStoreNames.contains('frames')) {
+                    d.createObjectStore('frames', { keyPath: 'id' })
+                }
+            }
+            req.onsuccess = e => resolve((e.target as IDBOpenDBRequest).result)
+        })
+
+        const tx = db.transaction('frames', 'readonly')
+        const store = tx.objectStore('frames')
+
+        return new Promise<number>((resolve, reject) => {
+            const countReq = store.count()
+            countReq.onerror = () => reject(countReq.error)
+            countReq.onsuccess = () => resolve(countReq.result)
+        })
+    }
 
     
 
@@ -149,9 +216,17 @@
                 const safeGameFrames = structuredClone
                     ? structuredClone(gameFrames)
                     : JSON.parse(JSON.stringify(gameFrames));
-                console.log('INSIDE THE IF AAAAAA')
+                // console.log('INSIDE THE IF AAAAAA')
                 await modelAPI.updateData(safeGameFrames);
-                console.log('AFTER AWAIT')
+                // console.log('AFTER AWAIT')
+                
+                
+                // console.log('DIFF IS : ', diff)
+                // console.log('LAST IS : ', last_number_visited)
+
+                
+
+                
             }
         }
     }
@@ -170,12 +245,36 @@
             if (runningState) updateGame();
         }, TICK);
 
-        worker = new Worker(new URL('$lib/workers/model_worker.ts', import.meta.url), {type: 'module'})
-        modelAPI = Comlink.wrap<ModelWorkerAPI>(worker);
+        predictionWorker = new Worker(new URL('$lib/workers/model_worker_ext.ts', import.meta.url), {type: 'module'})
+        modelAPI = Comlink.wrap<ModelWorkerAPI>(predictionWorker);
+
+        trainingWorker = new Worker(new URL('$lib/workers/trainingWorker.ts', import.meta.url), {type: 'module'})
+        trainingAPI = Comlink.wrap<TrainingWorkerAPI>(trainingWorker);
+
 
         await modelAPI.init(carRow);
+        await trainingAPI.init(carRow);
 
         let isStarted = false;
+
+        setInterval(async () => {
+            if (runningState) {
+                console.log(`try training, `)
+                let ct = await getFrameCount();
+                let diff = ct - last_number_visited
+                console.log(`try training : [${ct}]  [${last_number_visited}]  [${diff}]    [${trainingAPI != undefined && diff > 0}]`)
+                if (trainingAPI != undefined && diff > 0) {
+                        let data : number[][][]
+                        data = await getLastFrames(diff)
+                        // console.log('START TRAINING')
+                        last_number_visited += diff; 
+                        let newWeights = await trainingAPI.trainModel(data) as Float32Array[]
+                        // console.log('TRAINING ENDED')
+                        await modelAPI.updateModelWeights(newWeights);
+                        // console.log('MODEL UPDATED')
+                }
+            }
+        }, TICK*100)
 
         setInterval(() => {
             
@@ -189,10 +288,10 @@
                     
 
                     const callback: (pred: number) => Promise<void> = async (pred) => {
-                        console.log('Received prediction in Svelte:', pred);
+                        // console.log('Received prediction in Svelte:', pred);
                         prediction = pred;
 
-                        console.log(carCol)
+                        // console.log(carCol)
                         if (pred == -1 && carCol >0) {
                             carCol --
                         } else if (pred == 1 && carCol < 1) {
@@ -229,6 +328,7 @@
                 if (!runningState) {
                     runningState = true;
                 }
+                last_number_visited = 0
             });
         }
     });
