@@ -10,11 +10,20 @@
     type ModelWorkerAPI = {
         init: (params: number) => Promise<void>;
         updateData: (newData: number[][][]) => void;
+        updateModelWeights : (newWeights : Float32Array[]) => Promise<void>;
         runLoop: (callback: Comlink.Remote<(pred: number) => void>) => Promise<void>;
     };
 
-    let worker : Worker;
+    type TrainingWorkerAPI = {
+        init : (params : number) => Promise<void>; 
+        trainAI : () => Promise<(Uint8Array<ArrayBufferLike> | Float32Array<ArrayBufferLike> | Int32Array<ArrayBufferLike>)[]>;
+    }
+
+    let predictionWorker : Worker;
     let modelAPI : Comlink.Remote<ModelWorkerAPI>;
+
+    let trainingWorker : Worker;
+    let trainingAPI : Comlink.Remote<TrainingWorkerAPI>
 
 
     // Game dimensions
@@ -27,7 +36,7 @@
 
     const START_TRAINING_AFTER  = 200; // Après x génération (ligne) on lance le training
 
-    let LAST_IDX_TRAIN = $state(0)
+    let LAST_IDX_TRAIN = $state(0); // permet de récupérer le dernier index de training
 
     
 
@@ -170,8 +179,11 @@
             if (runningState) updateGame();
         }, TICK);
 
-        worker = new Worker(new URL('$lib/workers/model_worker.ts', import.meta.url), {type: 'module'})
-        modelAPI = Comlink.wrap<ModelWorkerAPI>(worker);
+        predictionWorker = new Worker(new URL('$lib/workers/model_worker.ts', import.meta.url), {type: 'module'})
+        modelAPI = Comlink.wrap<ModelWorkerAPI>(predictionWorker);
+
+        trainingWorker = new Worker(new URL('$lib/workers/trainingWorker.ts', import.meta.url), {type: 'module'})
+        trainingAPI = Comlink.wrap<TrainingWorkerAPI>(predictionWorker);
 
         await modelAPI.init(carRow);
 
