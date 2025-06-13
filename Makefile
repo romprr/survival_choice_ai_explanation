@@ -11,6 +11,10 @@ shell:
 	docker-compose exec frontend sh
 
 build:
-	docker-compose build frontend-prod
+	docker-compose up --build -d frontend-prod
 
-.PHONY: init start down shell build
+start-prod:
+	docker-compose up -d frontend-prod
+
+stop-prod:
+	docker-compose stop frontend-prod
