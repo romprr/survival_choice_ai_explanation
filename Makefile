@@ -13,6 +13,12 @@ shell:
 build:
 	docker-compose up --build -d frontend-prod
 
+start-dev:
+	docker-compose up -d frontend-dev
+
+stop-dev:
+	docker-compose stop frontend-dev
+
 start-prod:
 	docker-compose up -d frontend-prod
 
