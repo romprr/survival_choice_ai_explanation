@@ -34,6 +34,37 @@ function createModel(carRow : number) {
     })
 }
 
+async function getLastFrames(count: number): Promise<any[]> {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('gameFramesDB', 1);
+        req.onerror = () => reject(req.error);
+        req.onupgradeneeded = e => {
+            const d = (e.target as IDBOpenDBRequest).result;
+            if (!d.objectStoreNames.contains('frames')) {
+                d.createObjectStore('frames', { keyPath: 'id' });
+            }
+        };
+        req.onsuccess = e => resolve((e.target as IDBOpenDBRequest).result);
+    });
+
+    const tx = db.transaction('frames', 'readonly');
+    const store = tx.objectStore('frames');
+
+    return new Promise<any[]>((resolve, reject) => {
+        const result: any[] = [];
+        const req = store.openCursor(null, 'prev');
+        req.onerror = () => reject(req.error);
+        req.onsuccess = e => {
+            const cursor = (e.target as IDBRequest<IDBCursorWithValue>).result;
+            if (cursor && result.length < count) {
+                result.push(cursor.value.frame);
+                cursor.continue();
+            } else {
+                resolve(result);
+            }
+        };
+    });
+}
 
 const api = {
     async init(params : number) {

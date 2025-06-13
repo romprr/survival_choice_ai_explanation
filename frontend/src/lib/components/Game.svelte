@@ -86,7 +86,8 @@
         gameFrames.push(frame);
 
         if (gameFrames.length > 0 && gameFrames.length % 10 === 0) {
-            saveFramesToLocalStorage();
+            // saveFramesToLocalStorage();
+            saveFramesToIndexedDB();
         }
     }
 
@@ -95,6 +96,37 @@
 
         const framesJson = JSON.stringify(gameFrames);
         localStorage.setItem('gameFrames', framesJson);
+    }
+
+    function saveFramesToIndexedDB() {
+        if (!browser) return;
+
+        const request = indexedDB.open('gameFramesDB', 1);
+
+        request.onupgradeneeded = (event) => {
+            const db = (event.target as IDBOpenDBRequest).result;
+            if (!db.objectStoreNames.contains('frames')) {
+                db.createObjectStore('frames', { keyPath: 'id' });
+            }
+        };
+
+        request.onsuccess = (event) => {
+            const db = (event.target as IDBOpenDBRequest).result;
+            const transaction = db.transaction('frames', 'readwrite');
+            const store = transaction.objectStore('frames');
+
+            gameFrames.forEach((frame, index) => {
+                store.put({ id: index, frame });
+            });
+
+            transaction.oncomplete = () => {
+                console.log('Frames saved to IndexedDB');
+            };
+        };
+
+        request.onerror = (event) => {
+            console.error('Error saving frames to IndexedDB:', event);
+        };
     }
 
     function onKey(e: KeyboardEvent) {
