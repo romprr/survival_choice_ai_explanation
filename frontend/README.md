@@ -1,38 +1,49 @@
-# sv
+# Survival Choice
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+## Description
+"Survival Choice" est un petit jeu d'appui à la médiation scientifique autour des intelligences artificielles.
+Son principe est simple : une IA observe comment joue un humain et apprend à l'imiter.
+Ensuite on change les règles du jeu, et on observe le comportement de l'IA.
 
-## Creating a project
+On a dérivé le projet de base pour l'implémenter en Javascript.
+Pour la réalisation du frontend, on a utilisé le framework [SvelteKit](https://svelte.dev/).
 
-If you're seeing this, you've probably already done this step. Congrats!
+On a fait le choix d'entrainer l'IA directement dans le navigateur, pour éviter d'avoir à mettre en place un serveur 
+d'entraînement.
+Pour cela on a utilisé TensorFlow.js, qui permet d'utiliser TensorFlow dans le navigateur.
 
+L'application a été conteneurisée avec Docker, pour faciliter son déploiement.
+
+## Installation
+
+### Initialisation
 ```bash
-# create a new project in the current directory
-npx sv create
-
-# create a new project in my-app
-npx sv create my-app
+make init
 ```
 
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
+### Lancer l'application
 ```bash
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+make start
 ```
 
-## Building
+### Adresse de l'application
+#### Mode développement
+http://localhost:5173
 
-To create a production version of your app:
+#### Mode production
+http://localhost:3000
 
-```bash
-npm run build
-```
+## Auteurs
 
-You can preview the production build with `npm run preview`.
+Contributeurs :
+- Raphael Durand
+- Romain Poirrier
+- Florian Liebert
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+Auteurs d'origine :
+- Rim El Fatihi
+- Souhayal Elkaroumi
+- Camille Grussi
+- Gauthier Rospars
+- Ugo Selvinelli
+- Yassine Souidi

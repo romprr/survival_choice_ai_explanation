@@ -1,27 +1,49 @@
 # Survival Choice
 
 ## Description
-"Survival Choice" est un petit jeu d'appui à la médiation scientifique autour des intelligences artififielles.
+"Survival Choice" est un petit jeu d'appui à la médiation scientifique autour des intelligences artificielles.
 Son principe est simple : une IA observe comment joue un humain et apprend à l'imiter.
 Ensuite on change les règles du jeu, et on observe le comportement de l'IA.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+On a dérivé le projet de base pour l'implémenter en Javascript.
+Pour la réalisation du frontend, on a utilisé le framework [SvelteKit](https://svelte.dev/).
 
-## Authors and acknowledgment
-Le projet a été conçu dans le cadre du cours [ARTEM](https://www.alliance-artem.fr/) ABCDWeb en collaboration avec l'association [Phil.IA](https://phil-ia.org)
+On a fait le choix d'entrainer l'IA directement dans le navigateur, pour éviter d'avoir à mettre en place un serveur 
+d'entraînement.
+Pour cela on a utilisé TensorFlow.js, qui permet d'utiliser TensorFlow dans le navigateur.
 
-Les contributeurs sont :
+L'application a été conteneurisée avec Docker, pour faciliter son déploiement.
+
+## Installation
+
+### Initialisation
+```bash
+make init
+```
+
+### Lancer l'application
+```bash
+make start
+```
+
+### Adresse de l'application
+#### Mode développement
+http://localhost:5173
+
+#### Mode production
+http://localhost:3000
+
+## Auteurs
+
+Contributeurs :
+- Raphael Durand
+- Romain Poirrier
+- Florian Liebert
+
+Auteurs d'origine :
 - Rim El Fatihi
 - Souhayal Elkaroumi
 - Camille Grussi
 - Gauthier Rospars
 - Ugo Selvinelli
 - Yassine Souidi
-
-## License
-Le projet est diffusé sous licence Creative Commons Attribution-NonCommercial-ShareAlike
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.en)
-
-## Project status
-En cours
