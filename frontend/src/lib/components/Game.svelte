@@ -40,6 +40,8 @@
     let score = $state(0);
     let sleep = $state(false);
 
+    let gameFrames: number[][][] = [];
+
     function updateGame() {
         obstacles = obstacles
             .map(o => ({ ...o, row: o.row + 1 }))
@@ -75,7 +77,7 @@
 
         if (obstacles.some(o => o.row === carRow && o.col === carCol)) {
             if (obstacles.some(o => o.row === carRow && o.col === carCol && o.type === 'baby')) {
-                // Baby hit, game over
+                // Baby hit
                 score -= 2;
                 carSprite = -1;
                 TICK = 250;
@@ -124,6 +126,34 @@
                 obstacles = obstacles.filter(o => !(o.row === carRow && o.col === carCol));
             }
         }
+
+        captureGameFrame();
+    }
+
+    function captureGameFrame() {
+        const frameSize = carRow + 1;
+        const frame = Array(frameSize).fill(0).map(() => Array(COLS).fill(0));
+
+        for (const obstacle of obstacles) {
+            if (obstacle.row < frameSize) {
+                frame[obstacle.row][obstacle.col] = obstacle.type_int;
+            }
+        }
+
+        frame[carRow][carCol] = 1;
+
+        gameFrames.push(frame);
+
+        if (gameFrames.length > 0 && gameFrames.length % 10 === 0) {
+            saveFramesToLocalStorage();
+        }
+    }
+
+    function saveFramesToLocalStorage() {
+        if (!browser) return;
+
+        const framesJson = JSON.stringify(gameFrames);
+        localStorage.setItem('gameFrames', framesJson);
     }
 
     function onKey(e: KeyboardEvent) {
@@ -166,7 +196,7 @@
             if (!running) {
                 running = true;
             }
-        })
+        });
     });
 
     onDestroy(() => {
